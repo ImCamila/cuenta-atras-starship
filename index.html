@@ -431,18 +431,18 @@ body.holding .num{animation:hb 1s steps(2) infinite}
 </div>
 <script>
 // Despegue REAL (UTC). Es el T-0 de todo: T+, secuencia de eventos y posición simulada.
-// Vuelo 16: todavía no despegó; se usa el inicio de la ventana (21:00 UTC). Cuando despegue, poné acá la hora real de liftoff.
+// Vuelo 16: todavía no despegó; objetivo actual de SpaceX: 21:10 UTC (3:10 p.m. CT), dentro de la ventana de 75 min que abrió a las 21:00 UTC. Cuando despegue, poné acá la hora real de liftoff.
 // Mientras LIFTOFF tenga valor, manda sobre lo que diga la base de datos (config/launch). Ponelo en "" para volver al modo anterior.
 var LIFTOFF = "";
 // Valor por defecto; si hay base de datos, el documento config/launch lo reemplaza en vivo.
 var cfg = {
-  t: LIFTOFF || "2026-12-20T21:00:00Z",
+  t: LIFTOFF || "2026-12-20T21:10:00Z",
   windowEnd: "2026-12-20T22:15:00Z",
   mission: "Vuelo 16 · 24 Starlink V3 · doble captura",
-  updated: "2026-12-20T06:47:00Z",
-  officialT: LIFTOFF || "2026-12-20T21:00:00Z",
-  verifiedAt: "2026-12-20T06:47:00Z",
-  note: "Booster 23 + Ship 43. NET: depende del clima; días de respaldo 21 y 22 de dic, y luego 4 de ene de 2027."
+  updated: "2026-12-20T20:38:00Z",
+  officialT: LIFTOFF || "2026-12-20T21:10:00Z",
+  verifiedAt: "2026-12-20T20:38:00Z",
+  note: "Booster 23 + Ship 43. SpaceX apunta ahora a las 3:10 p.m. CT (21:10 UTC); depende del clima; días de respaldo 21 y 22 de dic, y luego 4 de ene de 2027."
 };
 var $ = function(id){return document.getElementById(id)};
 var pad = function(n){return String(n).padStart(2,"0")};
@@ -1056,13 +1056,16 @@ var RP=(function(){
   function stop(){if(hls){hls.destroy();hls=null} v.pause(); v.removeAttribute("src"); v.load()}
   function lib(cb){if(window.Hls) return cb(); var s=document.createElement("script"); s.src=HJS; s.onload=cb; s.onerror=cb; document.head.appendChild(s)}
   var web=location.protocol==="http:"||location.protocol==="https:", loc=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  // Proxy HLS en la nube (Cloudflare Worker, ver worker.js). Pegá acá su URL, por ejemplo "https://hls-starship.TU-USUARIO.workers.dev". En localhost se usa /api/hls de server.js.
+  var HLS_PROXY="";
+  var PX=loc?"/api/hls":HLS_PROXY;
   function dead(code){say(code===403||code===404||code===410?"El enlace parece vencido o no autorizado. Pegá uno nuevo.":"No se pudo reproducir el directo. Revisá el enlace o probá más tarde.")}
   function start(raw,proxy){
     var u; try{u=new URL(raw); u.searchParams.delete("_HLS_skip")}catch(e){say("El enlace no es válido.");return}
-    var src=proxy?"/api/hls?u="+encodeURIComponent(u.href):u.href, rec=0;
-    stop(); v.style.display="block"; say(proxy?"Cargando por el proxy local\u2026":"Cargando\u2026");
-    function fail(code){ if(!proxy&&web&&loc){say("Acceso directo bloqueado; reintentando por el proxy local\u2026"); start(raw,true)} else {v.style.display="none"; $("setup").classList.remove("hide","over"); dead(code); if(!web&&!proxy) say(msg.textContent+" (Abierta como archivo no hay proxy: abrila desde http://localhost:8787)")} }
-    function ok(){$("setup").classList.add("hide"); say("Reproduciendo"+(proxy?" por el proxy local":"")+". Está sin sonido: tocá \u201cSin sonido\u201d arriba para activarlo.")}
+    var src=proxy?PX+"?u="+encodeURIComponent(u.href):u.href, rec=0;
+    stop(); v.style.display="block"; say(proxy?"Cargando por el proxy\u2026":"Cargando\u2026");
+    function fail(code){ if(!proxy&&web&&PX){say("Acceso directo bloqueado; reintentando por el proxy\u2026"); start(raw,true)} else {v.style.display="none"; $("setup").classList.remove("hide","over"); dead(code); if(!web&&!proxy) say(msg.textContent+" (Abierta como archivo no hay proxy: abrila desde http://localhost:8787)"); else if(!PX) say("El navegador bloquea este directo desde la web y no hay proxy configurado.")} }
+    function ok(){$("setup").classList.add("hide"); say("Reproduciendo"+(proxy?" por el proxy":"")+". Está sin sonido: tocá \u201cSin sonido\u201d arriba para activarlo.")}
     lib(function(){
       if(window.Hls&&Hls.isSupported()){
         hls=new Hls({lowLatencyMode:false});
@@ -1078,7 +1081,7 @@ var RP=(function(){
       } else { v.style.display="none"; say("Este navegador no reproduce HLS.") }
     });
   }
-  $("vgo").onclick=function(){var r=inp.value.trim(); if(!r){say("Pegá primero el enlace .m3u8.");return} try{localStorage.setItem("vurl",r)}catch(e){} start(r,false)};
+  $("vgo").onclick=function(){var r=inp.value.trim(); if(!r){say("Pegá primero el enlace .m3u8.");return} try{localStorage.setItem("vurl",r)}catch(e){} start(r,!loc&&!!HLS_PROXY)};
   inp.addEventListener("keydown",function(e){if(e.key==="Enter") $("vgo").onclick()});
   $("vstop").onclick=function(){stop(); v.style.display="none"; $("setup").classList.remove("hide","over"); say("Detenido.")};
   if(DEFAULT_LIVE) setTimeout(function(){$("vgo").onclick()},300);
