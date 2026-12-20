@@ -1057,7 +1057,7 @@ var RP=(function(){
   function lib(cb){if(window.Hls) return cb(); var s=document.createElement("script"); s.src=HJS; s.onload=cb; s.onerror=cb; document.head.appendChild(s)}
   var web=location.protocol==="http:"||location.protocol==="https:", loc=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   // Proxy HLS en la nube (Cloudflare Worker, ver worker.js). Pegá acá su URL, por ejemplo "https://hls-starship.TU-USUARIO.workers.dev". En localhost se usa /api/hls de server.js.
-  var HLS_PROXY="";
+  var HLS_PROXY="cuenta-atras-starship.imcamily.workers.dev";
   var PX=loc?"/api/hls":HLS_PROXY;
   function dead(code){say(code===403||code===404||code===410?"El enlace parece vencido o no autorizado. Pegá uno nuevo.":"No se pudo reproducir el directo. Revisá el enlace o probá más tarde.")}
   function start(raw,proxy){
